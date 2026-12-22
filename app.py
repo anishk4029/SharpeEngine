@@ -8,7 +8,9 @@ from data import load_price_data
 from metrics import compute_metrics, portfolio_stats, portfolio_investment_corr
 from optimizer import efficient_frontier, max_sharpe
 from portfolio_logic import normalize_weights, investment_is_attractive
-from ocr import extract_shares_from_image
+from ocr import scan_upload
+from subprocess import SubprocessError
+from PIL.Image import DecompressionBombError
 from scipy.stats import t as student_t  # for t-based confidence intervals
 from scipy.stats import norm
 
@@ -203,9 +205,27 @@ uploaded_image = st.file_uploader(
 
 ocr_positions = {}
 raw_text = ""
-if uploaded_image is not None:
-    with st.spinner("Running OCR on screenshot..."):
-        ocr_positions, raw_text = extract_shares_from_image(uploaded_image)
+detailed = False
+if uploaded_image is None:
+    st.session_state.pop("scans", None)
+    st.session_state.pop("scan_digest", None)
+else:
+    detailed = st.checkbox(
+        "Use original EasyOCR (slower)",
+        help="Try this if the fast scan misses any holdings or misreads a number.",
+    )
+    try:
+        with st.spinner("Reading holdings…"):
+            ocr_positions, raw_text, elapsed, reused = scan_upload(
+                st.session_state, uploaded_image.getvalue(), detailed
+            )
+    except FileNotFoundError:
+        st.warning("Fast scan needs Tesseract installed. Select EasyOCR above to continue.")
+    except (OSError, ValueError, SubprocessError, RuntimeError, DecompressionBombError):
+        st.warning("Scan failed. Try the other mode or upload a smaller, clearer crop.")
+    else:
+        status = "Reused previous scan" if reused else f"Scanned in {elapsed:.2f}s"
+        st.caption(f"{status} · {len(ocr_positions)} symbols found. Check all share counts below.")
 
 # If OCR found tickers not in the sidebar list, include them
 extra_tickers = [t for t in ocr_positions.keys() if t not in tickers]
@@ -214,8 +234,24 @@ if extra_tickers:
 
 # ------------------ LOAD PRICE DATA ------------------ #
 
+@st.cache_data(ttl=300, max_entries=16, show_spinner=False)
+def cached_prices(symbols, years):
+    prices = load_price_data(symbols, years)
+    if prices is None or prices.empty:
+        raise NoPrices
+    return prices
+
+
+class NoPrices(Exception):
+    pass
+
+
 with st.spinner("Loading historical price data..."):
-    price_df = load_price_data(tickers, annual_returns)
+    try:
+        price_df = cached_prices(tickers, annual_returns)
+    except NoPrices:
+        price_df = None
+st.caption("Historical prices may be cached for up to 5 minutes.")
 
 if price_df is None or price_df.empty:
     st.error("No price data returned. Check ticker symbols or try a different lookback window.")
@@ -361,27 +397,20 @@ last_prices = price_df.iloc[-1]
 
 default_rows = []
 for t in mu.index:
-    if uploaded_image is not None:
-        if t in ocr_positions:
-            shares = ocr_positions[t]
-            price = float(last_prices.get(t, np.nan))
-            amount = shares * price if not np.isnan(price) and price > 0 else 0.0
-        else:
-            amount = 0.0
+    if t in ocr_positions:
+        price = float(last_prices.get(t, np.nan))
+        amount = ocr_positions[t] * price if np.isfinite(price) and price > 0 else 0.0
+    elif uploaded_image is not None:
+        amount = 0.0
     else:
-        if t in ocr_positions:
-            shares = ocr_positions[t]
-            price = float(last_prices.get(t, np.nan))
-            amount = shares * price if not np.isnan(price) and price > 0 else 0.0
-        else:
-            amount = 1000.0  # fallback if no OCR data
+        amount = 1000.0
 
     default_rows.append({"Ticker": t, "Amount": amount})
 
 portfolio_df = st.data_editor(
     pd.DataFrame(default_rows),
     num_rows="dynamic",
-    key="portfolio_editor"
+    key=f"portfolio_editor_{st.session_state.get('scan_digest', b'').hex()}_{detailed}"
 )
 
 # Clean and align portfolio input
@@ -1055,3 +1084,4 @@ if candidate_ticker != "(none)" and current_portfolio_stats is not None and w_po
         )
 elif candidate_ticker != "(none)" and current_portfolio_stats is None:
     st.info("Set up a valid current portfolio above to run the SharpeEngine attractiveness check.")
+
