@@ -125,6 +125,16 @@ st.set_page_config(
     layout="wide"
 )
 
+if st.query_params.get("view") == "guide":
+    from guide import show_guide
+    show_guide()
+    st.stop()
+
+if st.sidebar.button("Tutorial & methods", icon=":material/menu_book:", key="open_guide"):
+    st.session_state.open_rebalancer = False
+    st.query_params["view"] = "guide"
+    st.rerun()
+
 if st.query_params.get("view") == "rebalance" or st.session_state.get("open_rebalancer", False):
     from rebalance import show
     show(find_closest_frontier_point)
