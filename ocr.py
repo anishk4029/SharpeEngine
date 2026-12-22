@@ -5,6 +5,77 @@ from typing import Dict, Tuple, Union, IO
 import numpy as np
 from PIL import Image, ImageOps, ImageFilter
 
+import hashlib
+import os
+import subprocess
+from io import BytesIO
+from time import perf_counter
+
+
+def scan_upload(state, data, detailed=False):
+    """Keep only this user's latest screenshot results, one per mode."""
+    digest = hashlib.sha256(data).digest()
+    if state.get("scan_digest") != digest:
+        state["scan_digest"] = digest
+        state["scans"] = {}
+    results = state["scans"]
+    reused = detailed in results
+    if not reused:
+        start = perf_counter()
+        source = BytesIO(data)
+        if detailed:
+            positions, raw = extract_shares_from_image(source)
+        else:
+            positions, raw = fast_scan(source)
+        results[detailed] = positions, raw, perf_counter() - start
+    return (*results[detailed], reused)
+
+
+def fast_scan(source):
+    with Image.open(source) as original:
+        if original.width * original.height > 24_000_000:
+            raise ValueError("Screenshot too large")
+        image = ImageOps.exif_transpose(original).convert("L")
+    image.thumbnail((1500, 2400), Image.Resampling.LANCZOS)
+    if image.resize((1, 1)).getpixel((0, 0)) < 128:
+        image = ImageOps.invert(image)
+    payload = BytesIO()
+    image.save(payload, format="PPM")
+    output = subprocess.run(
+        ["tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6"],
+        input=payload.getvalue(), capture_output=True, check=True, timeout=12,
+        env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+    )
+    raw = output.stdout.decode("utf-8")
+    return parse_lines(raw), raw
+
+
+# Robinhood displays symbols and share counts on the left, prices on the right.
+_SYMBOL = re.compile(r"^([A-Z]{1,5}(?:[.-][A-Z])?)(?=\s|$)")
+_COUNT = re.compile(r"^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*shares?\b", re.I)
+
+
+def parse_lines(raw):
+    positions = {}
+    ticker = None
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        symbol = _SYMBOL.match(line)
+        if symbol:
+            ticker = symbol[1].replace(".", "-")
+            line = line[symbol.end():].strip()
+            if not _COUNT.match(line):
+                continue
+        count = _COUNT.match(line)
+        if ticker and count:
+            shares = float(count[1].replace(",", ""))
+            positions[ticker] = positions.get(ticker, 0.0) + shares
+        ticker = None
+    return positions
+
+
 # Ticker pattern: 1–5 uppercase letters (simple version, good for NVDA, AMD, VOO, IVV, etc.)
 TICKER_RE = re.compile(r"^[A-Z]{1,5}$")
 
