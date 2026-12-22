@@ -19,7 +19,7 @@ MODES = {
 
 
 def estimate(adj, half=252, prior=.07, spread=.10, overrides=None,
-             mode="EWMA + Bühlmann", shared_only=False):
+             mode="EWMA + Bühlmann", shared_only=False, selection=None):
     decay, shrink = MODES[mode]
     if shrink and not (-1 < prior and spread > 0 and np.isfinite([prior,spread]).all()):
         raise ValueError("Check the prior and spread.")
@@ -27,10 +27,10 @@ def estimate(adj, half=252, prior=.07, spread=.10, overrides=None,
         raise ValueError("Invalid adjusted prices.")
     # Drop returns crossing missing observations, avoiding multi-day jumps.
     returns = np.log(adj).diff()
-    shared = returns.dropna().values
+    shared = returns.dropna().values if selection is None else selection[1].loc[:,adj.columns].values
     if len(shared)<60:
         raise ValueError("Need 60 shared daily returns for portfolio risk.")
-    if shared_only:
+    if shared_only and selection is None:
         returns = returns.dropna()
     w = weights(len(shared), half) if decay else np.full(len(shared),1/len(shared))
     centered = shared - w @ shared
@@ -38,6 +38,8 @@ def estimate(adj, half=252, prior=.07, spread=.10, overrides=None,
     mu, rows = [], []
     for symbol in adj:
         x = returns[symbol].dropna().values
+        if selection is not None:
+            x = x[-selection[0][symbol]:]
         h = (overrides or {}).get(symbol, half)
         a = weights(len(x), h) if decay else np.full(len(x),1/len(x))
         n = 1 / (a @ a)

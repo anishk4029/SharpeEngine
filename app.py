@@ -161,7 +161,12 @@ tickers_input = st.sidebar.text_input(
     value="NVDA, AMD, SMP, VOO, IVV"
 )
 
-annual_returns = st.sidebar.selectbox(
+auto_history = st.sidebar.toggle("Automatic lookback", value=True, key="dashboard_auto")
+if auto_history:
+    st.sidebar.caption("History is selected per stock. Turn off to choose the number of years.")
+# The legacy loader adds a starting year for point-to-point comparisons.
+auto_years = 10
+annual_returns = (auto_years - 1) if auto_history else st.sidebar.selectbox(
     "Annual return periods (year-to-year changes)",
     options=[1, 3, 5, 10, 15, 20, 30],
     index=2  # default 5 years
@@ -288,12 +293,12 @@ years_back = annual_returns + 1
 st.write(
     f"Historical data from **{start_date_global.date()}** to "
     f"**{end_date_global.date()}** "
-    f"({years_back} year window requested for "
-    f"{annual_returns} annual return periods)."
+    + ("(up to 10 years for selection, separate from the windows used below)." if auto_history
+       else f"({years_back} year window requested for {annual_returns} annual return periods).")
 )
 
 # Use exactly the number of years requested by the user
-max_years = annual_returns
+max_years = auto_years if auto_history else annual_returns
 
 rows = []
 for ticker in price_df.columns:
@@ -337,7 +342,23 @@ st.dataframe(snapshot_df)
 
 # ------------------ METRICS ------------------ #
 
-metrics = compute_metrics(price_df)
+if auto_history:
+    from lookback import choose_history, show_history
+    if missing:
+        st.error("Automatic lookback needs data for every ticker. Check missing symbols above.")
+        st.stop()
+    try:
+        counts, common, report = choose_history(price_df)
+    except ValueError as exc:
+        st.error(str(exc))
+        st.stop()
+    show_history(st, common, report)
+    daily = np.log(price_df).diff()
+    means = pd.Series({t:daily[t].dropna().tail(counts[t]).mean()*252 for t in price_df})
+    metrics = dict(mu=means, cov=common.cov()*252, corr=common.corr(),
+                   vol=common.std()*np.sqrt(252), returns=common)
+else:
+    metrics = compute_metrics(price_df)
 mu = metrics["mu"]           # expected annual returns (Series)
 cov = metrics["cov"]         # annualized covariance matrix (DataFrame)
 corr = metrics["corr"]       # correlation matrix
@@ -885,6 +906,8 @@ else:
 # ------------------ CONFIDENCE INTERVALS FOR EXPECTED RETURNS ------------------ #
 
 st.subheader("📐 Confidence Intervals for Annual Expected Returns")
+if auto_history:
+    st.caption("These historical intervals and loss estimates use shared dates only. They can differ from the optimizer’s per-stock return estimates.")
 
 if current_portfolio_stats is not None:
     # Current portfolio CI

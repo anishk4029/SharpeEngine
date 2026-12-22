@@ -9,6 +9,7 @@ import yfinance as yf
 from metrics import compute_metrics, portfolio_stats
 from optimizer import efficient_frontier
 from ocr import scan_upload
+from lookback import choose_history, show_history
 from credibility import estimate, MODES
 
 
@@ -87,19 +88,20 @@ def preview(positions, adj, close, nearest, model=None):
 def show(nearest):
     st.title("SharpeEngine · Rebalance")
     st.caption("Long-only preview • Imported holdings only • No orders are placed")
+    auto = st.sidebar.toggle("Automatic lookback", value=True, key="rebalance_auto")
+    if auto:
+        st.sidebar.caption("SharpeEngine selects a history for each holding. Turn this off to choose years manually.")
+    years = 10 if auto else st.sidebar.selectbox("History in years", [1,3,5,10], index=2)
+    shared = False if auto else st.sidebar.checkbox("Use shared dates for all means", value=True,
+        help="Clear to use each stock’s full available history for returns. Risk always uses shared dates.")
     mode = st.sidebar.radio("Frontier model", list(MODES), index=3)
     decay, shrink = MODES[mode]
     compare = st.sidebar.checkbox("Compare all four models")
-    years = st.sidebar.selectbox("History in years", [1,3,5,10], index=2)
-    shared = st.sidebar.checkbox("Use shared dates for all means", value=True,
-        help="Clear to use each stock’s full available history for returns. Risk always uses shared dates.")
-    half = st.sidebar.number_input("EWMA half-life in trading days", 21, 2520, 252,
-                                   disabled=not (decay or compare))
-    prior = st.sidebar.number_input("Baseline annual return (%)", -90., 100., 7.,
-                                    disabled=not (shrink or compare)) / 100
-    spread = st.sidebar.number_input("Annual log drift spread (pp)", 0.1, 100., 10.,
-                                     disabled=not (shrink or compare)) / 100
-    st.sidebar.caption("EWMA weights recent returns and risk more heavily. Bühlmann-inspired credibility blends return estimates with a baseline. These assumptions are illustrative.")
+    with st.sidebar.expander("Advanced model settings"):
+        half = st.number_input("EWMA half-life in trading days", 21, 2520, 252, disabled=not (decay or compare))
+        prior = st.number_input("Baseline annual return (%)", -90., 100., 7., disabled=not (shrink or compare))/100
+        spread = st.number_input("Annual log drift spread (pp)", 0.1, 100., 10., disabled=not (shrink or compare))/100
+        st.caption("These settings change estimates within the selected windows. The automatic window rule stays fixed across models.")
     if st.sidebar.button("Open full SharpeEngine"):
         st.session_state.open_rebalancer = False
         st.query_params["view"] = "full"
@@ -150,16 +152,21 @@ def show(nearest):
             st.warning("Some quantities are estimates from dollar equity. Verify against actual shares.")
         with st.spinner("Pricing holdings and computing the closest frontier point…"):
             adj, close = prices(tuple(positions), years)
+            selection = choose_history(adj) if auto else None
             overrides = {s:int(h) for s,h in zip(positions,edited["half"]) if pd.notna(h)}
             def evaluate(name):
                 mu,cov,details = estimate(adj.reindex(columns=list(positions)),half,prior,
-                                          spread,overrides,mode=name,shared_only=shared)
+                                          spread,overrides,mode=name,shared_only=shared,selection=selection)
                 return preview(positions,adj,close,nearest,(mu,cov)), details
             result,details = evaluate(mode)
             trades,total,current,target,start,end,points = result
     except (ValueError, KeyError, ArithmeticError) as exc:
         st.error(str(exc))
         return
+    if auto:
+        _, common, report = selection
+        start, end = common.index[0], common.index[-1]
+        show_history(st, common, report)
     st.subheader("Trades to the closest frontier point")
     st.caption(f"Model · {mode}")
     sells, buys = [trades.loc[trades.Action==side,"Trade USD"].sum() for side in ("Sell","Buy")]
