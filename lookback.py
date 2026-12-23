@@ -22,8 +22,10 @@ def choose_history(prices):
     counts, rows, starts = {}, [], []
     for symbol in prices:
         x = returns[symbol].dropna()
-        if len(x) < MIN_SHARED or x.index[-1] != prices.index[-1]:
-            raise ValueError(f"{symbol} needs at least 60 valid daily returns and a current price.")
+        if len(x) < MIN_SHARED:
+            raise ValueError(f"{symbol} returned {len(x)} valid daily returns. At least {MIN_SHARED} are required. Retry prices or check the available history.")
+        if x.index[-1] != prices.index[-1]:
+            raise ValueError(f"{symbol} is missing a price needed to calculate the daily return for {prices.index[-1]:%Y-%m-%d}. Retry prices.")
         # Pilot volatility uses the last trading year or all available returns.
         k = x.tail(YEAR).var() / (.10 / YEAR)**2
         age = np.arange(len(x))

@@ -326,8 +326,16 @@ try:
         st.caption(
             "Quantities for equity-only positions are estimated from the latest close."
         )
+    st.sidebar.button(
+        "Retry prices",
+        on_click=prices.clear,
+        args=(tuple(positions), years),
+        help="Request fresh market data for these symbols without changing your holdings.",
+    )
     with st.spinner("Pricing holdings and calculating your portfolio…"):
         adj, close = prices(tuple(positions), years)
+        if notice := close.attrs.get("date_notice"):
+            st.warning(notice)
         selection = choose_history(adj) if auto else None
         overrides = {
             s: int(h) for s, h in zip(positions, edited["half"]) if pd.notna(h)

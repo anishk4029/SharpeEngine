@@ -45,10 +45,49 @@ def prices(symbols, years):
     )
     if df.empty or "Close" not in df or "Adj Close" not in df:
         raise ValueError("No complete market data. Check the symbols and retry.")
-    close = df["Close"].reindex(columns=list(symbols)).dropna(how="all")
+    return align_prices(df, symbols)
+
+
+def align_prices(df, symbols):
+    """Use a single valuation date. Never fill gaps or discard a holding."""
+    df = df.sort_index()
+    close = df["Close"].reindex(columns=list(symbols))
     adj = df["Adj Close"].reindex(columns=list(symbols))
-    if close.empty:
-        raise ValueError("Closing prices are unavailable.")
+    # Yahoo may append an empty row for an unfinished session. Strip only
+    # the trailing placeholders. A gap inside the history must break returns.
+    observed = close.notna().any(axis=1) | adj.notna().any(axis=1)
+    if not observed.any():
+        raise ValueError(
+            "No closing prices were returned. Retry the market data request."
+        )
+    latest = observed[observed].index[-1]
+    complete = close.gt(0) & adj.gt(0) & np.isfinite(close) & np.isfinite(adj)
+    date = latest
+    missing = complete.columns[~complete.loc[latest]].tolist()
+    if missing:
+        # Permit a one-session publication delay, never an arbitrary rollback.
+        previous = df.index[df.index < latest]
+        if (
+            not len(previous)
+            or latest - previous[-1] > pd.Timedelta(days=4)
+            or not complete.loc[previous[-1]].all()
+        ):
+            raise ValueError(
+                f"Missing closing or adjusted prices for {', '.join(missing)} "
+                f"on {latest:%Y-%m-%d}. Retry prices or check the symbols."
+            )
+        date = previous[-1]
+    adj = adj.loc[:date].copy()
+    close = close.loc[:date].copy()
+    if date != df.index[-1]:
+        reason = (
+            "Missing prices for " + ", ".join(missing) + f" on {latest:%Y-%m-%d}"
+            if missing
+            else f"No quotes in the final row dated {df.index[-1]:%Y-%m-%d}"
+        )
+        close.attrs["date_notice"] = (
+            f"{reason}. All holdings use the {date:%Y-%m-%d} close."
+        )
     return adj, close
 
 
