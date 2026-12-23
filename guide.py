@@ -62,7 +62,7 @@ def show_guide():
 4. Pin **SharpeEngine** from Chrome’s extensions menu. Allow access to this Streamlit site for portfolio transfer.
 """)
         st.markdown("""
-**From Robinhood** · Open **Investing → Stocks & ETFs** with **Price** and shares or equity visible, then open the extension. Click **Rescan** after the page loads. Only displayed rows can be read. Check the prices and positions against Robinhood. Rescan and send again to update the snapshot. An ≈ marks an estimate from equity divided by shares. If a quote is missing, enter it or explicitly allow a Yahoo close for that holding.
+**From Robinhood** · Open **Investing → Stocks & ETFs** with **Price** and shares or equity visible, or show **Stocks** in the sidebar with the share count on the left and price above the percentage change on the right, then open the extension. Click **Rescan** after the page loads. Only displayed rows can be read. Check the prices and positions against Robinhood. Rescan and send again to update the snapshot. An ≈ marks an estimate from equity divided by shares. If a quote is missing, enter it or explicitly allow a Yahoo close for that holding.
 
 **From a screenshot** · Select **Use screenshot** or open the dashboard directly. Upload a cropped PNG or JPEG showing ticker symbols and share counts. Check the recognized rows against the image and tick the verification box. Remove balances, names and account identifiers before uploading.
 
