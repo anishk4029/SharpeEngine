@@ -1,16 +1,19 @@
-SharpeEngine walkthrough • Fictional holdings and illustrative quotes
+SharpeEngine • What would a 10% drop in one stock cost you?
+Fictional portfolio. The example isolates one stock and holds all other prices flat.
 
-00:00  Four stocks. Ten thousand dollars. How much is riding on just one company?
-00:04  Let's find out. Open SharpeEngine on your Robinhood portfolio.
-00:08  Right away, you can see where your money is. Half of ours is in Costco.
-00:12  Check the shares and prices, then click Send and Rebalance.
-00:16  Review what you're sharing, and your dashboard opens.
-00:20  Those prices are a snapshot. SharpeEngine uses historical data to estimate annual return and risk.
-00:26  Now for the fun part. What if you could look beyond the stocks you already own?
-00:31  Here are thirty of the biggest companies on the New York Stock Exchange. New names start at zero.
-00:37  Let's keep any one position from taking up more than twenty percent of the plan.
-00:41  On the chart, compare where you are today with a possible new mix. Further right means more risk.
-00:47  Open Trades. Here's what you'd buy, what you'd sell, and how many shares that works out to.
-00:52  Curious about a new stock? Open Investment Check and see how it fits with the rest.
-00:57  It's a preview. You decide what to do next.
-01:01  Try the sample portfolio in SharpeEngine today.
+00:00  If one stock dropped ten percent tomorrow, how much would you lose?
+00:05  Open SharpeEngine on Robinhood. See that fifty percent?
+00:08  Half our ten thousand dollars is in Costco.
+00:12  If everything else stayed flat, that one drop would cost us five hundred dollars.
+00:17  What would it take to bring that risk down?
+00:20  Check your shares and prices. Click Send and Rebalance, then confirm what you're sharing.
+00:26  Let's explore new stocks and cap each position at twenty percent.
+00:30  See how the green dot sits left of the blue one? That's lower estimated volatility.
+00:36  Looks promising. But open Trades. There's a catch.
+00:40  We'd have to sell everything. What if we want to keep the stocks we like?
+00:44  Switch off the New York Stock Exchange list. Try a thirty percent limit.
+00:49  Now we'd move just two thousand dollars, and we'd still own all four stocks.
+00:54  That same drop? Three hundred dollars instead of five hundred.
+00:59  Compare your options before you trade. Try the sample portfolio in SharpeEngine.
+
+The second plan reduces exposure to Costco. Estimated overall volatility rises from 16.57% to 16.76%. No trades are placed.

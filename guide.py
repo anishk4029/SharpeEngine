@@ -51,15 +51,15 @@ def show_guide():
     with quick:
         left, right = st.columns([1.7, 1], gap="large")
         with left:
-            st.subheader("From Robinhood to a trade preview")
+            st.subheader("How much depends on one stock?")
             video = ROOT / "SharpeEngine-Walkthrough.mp4"
             if video.exists():
                 st.caption(
-                    "65-second demo · Scan holdings, explore the NYSE top 30, set a position limit and review trades."
+                    "See how a 10% drop in one stock affects a $10,000 portfolio. Compare two plans and see how much each would require you to sell."
                 )
                 st.video(str(video))
             st.caption(
-                "The demo uses a mock brokerage page and fictional holdings. Market history, rankings and results can change."
+                "This 65-second demo uses fictional holdings. Reducing exposure to one stock can still increase total portfolio volatility. SharpeEngine previews trades and never places orders."
             )
             if (ROOT / "transcript.txt").exists():
                 with st.expander("Video transcript and chapter times"):
