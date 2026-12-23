@@ -9,9 +9,9 @@ from metrics import compute_metrics, portfolio_stats
 from optimizer import efficient_frontier
 
 
-def validate(records, allow_candidates=False):
-    if not isinstance(records, list) or not 2 <= len(records) <= 100:
-        raise ValueError("Include 2–100 distinct stocks or ETFs.")
+def validate(records, allow_candidates=False, minimum=2):
+    if not isinstance(records, list) or not minimum <= len(records) <= 100:
+        raise ValueError(f"Include {minimum}–100 distinct stocks or ETFs.")
     positions = {}
     for r in records:
         if not isinstance(r, dict):
@@ -145,9 +145,9 @@ def valuation_prices(close, quotes):
 
 
 @st.cache_data(max_entries=32, ttl=300, show_spinner=False)
-def model_frontier(mu, cov, resolution, short):
+def model_frontier(mu, cov, resolution, short, cap):
     # Only market estimates and model constraints are cached, never quantities.
-    return efficient_frontier(mu, cov, n_points=resolution, allow_short=short)
+    return efficient_frontier(mu, cov, n_points=resolution, allow_short=short, cap=cap)
 
 
 def preview(
@@ -160,6 +160,7 @@ def preview(
     valuation=None,
     rf=0.0,
     resolution=100,
+    cap=1.0,
     short=False,
     sell=True,
 ):
@@ -194,7 +195,7 @@ def preview(
     else:
         mu, cov = model
     current = portfolio_stats(value / total, mu, cov, rf)
-    points = model_frontier(mu, cov, resolution, short)
+    points = model_frontier(mu, cov, resolution, short, cap)
     valid = [
         p
         for p in points
@@ -234,6 +235,15 @@ def trade_table(symbols, qty, spot, target, short=False, sell=True):
         {
             "Action": side,
             "Ticker": symbols,
+            "Position": np.where(
+                value == 0,
+                np.where(
+                    side == "Hold",
+                    "Candidate",
+                    np.where(delta > 0, "New buy", "New short"),
+                ),
+                "Owned",
+            ),
             "Trade shares": abs(delta) / spot.values,
             "Trade USD": abs(delta),
             "Price USD": spot.values,
@@ -243,5 +253,5 @@ def trade_table(symbols, qty, spot, target, short=False, sell=True):
             "Target %": 100 * w,
         }
     )
-    table = table.sort_values(["Action", "Trade USD"], ascending=False)
+    table = table.sort_values("Trade USD", ascending=False)
     return table

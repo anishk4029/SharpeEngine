@@ -1,0 +1,21 @@
+[server]
+enableStaticServing = true
+[theme]
+base = "dark"
+primaryColor = "#70efbc"
+backgroundColor = "#0d151c"
+secondaryBackgroundColor = "#15242e"
+textColor = "#eff6f7"
+borderColor = "#304552"
+baseRadius = "0.65rem"
+font = "Inter"
+headingFont = "Inter"
+chartCategoricalColors = ["#70efbc","#7cb6ff","#cfa3ff","#ffca75","#ff9385","#68dbed","#b2cb89","#cf99ac","#ffbd85","#90b9f3"]
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/400Regular.woff"
+weight = 400
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/700Bold.woff"
+weight = 700

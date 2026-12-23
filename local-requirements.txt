@@ -1,0 +1,7 @@
+streamlit==1.69.0
+numpy
+pandas
+yfinance>=1.0
+plotly
+scipy
+Pillow

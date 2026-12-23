@@ -8,13 +8,13 @@ TRADING_DAYS = 252
 def compute_metrics(price_df: pd.DataFrame):
     """
     Given a price DataFrame of Adjusted Close prices, compute:
-    - daily log returns
+    - daily simple returns
     - annualized expected returns (mu)
     - annualized covariance matrix
     - correlation matrix
     - annualized volatilities
     """
-    returns = np.log(price_df / price_df.shift(1)).dropna()
+    returns = price_df.pct_change(fill_method=None).dropna()
 
     mu_annual = returns.mean() * TRADING_DAYS
     cov_daily = returns.cov()
@@ -29,7 +29,7 @@ def compute_metrics(price_df: pd.DataFrame):
         "mu": mu_annual,
         "cov": cov_annual,
         "corr": corr,
-        "vol": vol_series
+        "vol": vol_series,
     }
 
 
@@ -52,7 +52,9 @@ def portfolio_stats(weights, mu_vec, cov_mat, rf=0.0):
     return {"return": ret, "vol": vol, "var": var, "sharpe": sharpe}
 
 
-def portfolio_investment_corr(returns_df: pd.DataFrame, weights, new_ticker: str) -> float:
+def portfolio_investment_corr(
+    returns_df: pd.DataFrame, weights, new_ticker: str
+) -> float:
     """
     Compute correlation between portfolio (defined by `weights` over columns of returns_df)
     and a specific asset `new_ticker` in the same DataFrame.

@@ -1,37 +1,16 @@
-00:00  Two models, one fund
-Buy four hundred and eighty-two dollars of this fund?
-Or sell seven hundred and fifty-nine?
-Same fund. Same ten thousand dollar portfolio. So, what changed?
+SharpeEngine walkthrough • Fictional holdings and illustrative quotes
 
-00:11  Open SharpeEngine
-Just the model. Watch this. Let's open SharpeEngine.
-
-00:14  Try the sample
-On Robinhood, open the Chrome extension. Or just hit Try Sample to follow along.
-
-00:19  Allocation
-See that? Over half our money's in one fund.
-
-00:23  Review and share
-Check the share counts, click Send and Rebalance, then confirm what you're sharing.
-
-00:29  Automatic lookback
-How far back should you look? Leave automatic lookback on, and SharpeEngine picks a time frame for each holding.
-
-00:36  Compare all four models
-Now here's my favorite part. Click Compare All Four Models. Watch the top row.
-
-00:40  Recent prices
-Give recent prices more weight, and the model wants to buy more of that fund.
-
-00:45  Add credibility
-Blend that estimate with a baseline, and look at that. It flips to a sell.
-
-00:50  Target weights
-Switch to target weights to see how much of each investment you'd end up holding.
-
-00:56  Trade preview
-It's a preview. SharpeEngine never places an order.
-
-00:59  Try it yourself
-Try the sample. See which trades change when you switch models.
+00:00  Four stocks. Ten thousand dollars. How much is riding on just one company?
+00:04  Let's find out. Open SharpeEngine on your Robinhood portfolio.
+00:08  Right away, you can see where your money is. Half of ours is in Costco.
+00:12  Check the shares and prices, then click Send and Rebalance.
+00:16  Review what you're sharing, and your dashboard opens.
+00:20  Those prices are a snapshot. SharpeEngine uses historical data to estimate annual return and risk.
+00:26  Now for the fun part. What if you could look beyond the stocks you already own?
+00:31  Here are thirty of the biggest companies on the New York Stock Exchange. New names start at zero.
+00:37  Let's keep any one position from taking up more than twenty percent of the plan.
+00:41  On the chart, compare where you are today with a possible new mix. Further right means more risk.
+00:47  Open Trades. Here's what you'd buy, what you'd sell, and how many shares that works out to.
+00:52  Curious about a new stock? Open Investment Check and see how it fits with the rest.
+00:57  It's a preview. You decide what to do next.
+01:01  Try the sample portfolio in SharpeEngine today.
