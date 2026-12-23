@@ -51,16 +51,20 @@ def show_guide():
     with quick:
         left, right = st.columns([1.7, 1], gap="large")
         with left:
-            st.subheader("How much depends on one stock?")
+            st.subheader("Can you aim for higher returns with less volatility?")
             video = ROOT / "SharpeEngine-Walkthrough.mp4"
             if video.exists():
                 st.caption(
-                    "See how a 10% drop in one stock affects a $10,000 portfolio. Compare two plans and see how much each would require you to sell."
+                    "Follow a fictional $10,000 portfolio from Robinhood to the efficient frontier, then check what the proposed trades would cost you in turnover."
                 )
                 st.video(str(video))
             st.caption(
-                "This 65-second demo uses fictional holdings. Reducing exposure to one stock can still increase total portfolio volatility. SharpeEngine previews trades and never places orders."
+                "In this example, expected annual return rises from 9.60% to 13.11% and estimated volatility falls from 16.57% to 15.30%. Results depend on the data and constraints. The plan replaces all four holdings. Review taxes and fees before acting. No orders are placed."
             )
+            with st.expander("Why aim for the efficient frontier?"):
+                st.write("Imagine two portfolios with the same estimated volatility of 12.98%. One has an expected annual return of 10.47%. The other offers 12.93% at the same volatility. The second one sits on the efficient frontier in this example.")
+                st.write("For the investments and limits you choose, a portfolio on the frontier has the highest modeled return available for its level of volatility. Moving up the curve means accepting more volatility for more expected return. Your preferred point depends on how much uncertainty you can tolerate.")
+                st.write("In Overview, the blue point is your current mix. If a point on the curve is above it and to the left, that mix has higher expected return and lower estimated volatility. This is not always possible. Historical estimates can be wrong, and volatility captures only one kind of risk.")
             if (ROOT / "transcript.txt").exists():
                 with st.expander("Video transcript and chapter times"):
                     st.text((ROOT / "transcript.txt").read_text())
