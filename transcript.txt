@@ -1,60 +1,37 @@
-00:00  From holdings to a trade preview
-In Sharpe Engine, you can test a portfolio without placing a trade. Let's walk through a fictional example.
+00:00  Two models, one fund
+Buy four hundred and eighty-two dollars of this fund?
+Or sell seven hundred and fifty-nine?
+Same fund. Same ten thousand dollar portfolio. So, what changed?
 
-00:06  Install Portfolio Lens
-Download the extension from the tutorial, then unzip it. In Chrome, open the extensions page, enable developer mode, and choose Load unpacked.
+00:11  Open SharpeEngine
+Just the model. Watch this. Let's open SharpeEngine.
 
-00:16  Select the extension folder
-Select the folder containing manifest dot JSON. Pin Sharpe Engine from the puzzle piece menu so it's easy to find.
+00:14  Try the sample
+On Robinhood, open the Chrome extension. Or just hit Try Sample to follow along.
 
-00:23  Read your holdings
-On Robinhood, open Investing, then Stocks and ETFs. Show shares or equity, open the extension, and click Rescan. To practice, choose Try sample.
+00:19  Allocation
+See that? Over half our money's in one fund.
 
-00:33  Check your allocation
-This sample has four positions. The largest represents fifty two percent of the total. The top three account for ninety one percent.
+00:23  Review and share
+Check the share counts, click Send and Rebalance, then confirm what you're sharing.
 
-00:41  Review every row
-Expand Review holdings. Check each symbol, share count, and dollar value. Add missing rows, remove duplicates, then choose Update allocation.
+00:29  Automatic lookback
+How far back should you look? Leave automatic lookback on, and SharpeEngine picks a time frame for each holding.
 
-00:51  Choose your next step
-Analyze one year gives a quick historical snapshot. For a trade preview, click Send and rebalance. Confirm only if you're comfortable sharing these holdings with the hosted app.
+00:36  Compare all four models
+Now here's my favorite part. Click Compare All Four Models. Watch the top row.
 
-01:01  Import without the extension
-You can also upload a saved holdings file, or a cropped screenshot. Check every recognized quantity before confirming. Leave out account numbers.
+00:40  Recent prices
+Give recent prices more weight, and the model wants to buy more of that fund.
 
-01:10  Check the imported portfolio
-The rebalancer uses share counts first. If you only supply equity, it estimates shares from closing prices. Check for missing positions here.
+00:45  Add credibility
+Blend that estimate with a baseline, and look at that. It flips to a sell.
 
-01:19  Let the app choose dates
-Leave Automatic lookback on. Each row shows how much history the model used. A longer window can help when recent returns are noisy.
+00:50  Target weights
+Switch to target weights to see how much of each investment you'd end up holding.
 
-01:28  Read the credibility weight
-Credibility tells you how much weight the model gives a stock's own history. A low value pulls the estimate closer to the baseline. It isn't the chance of a gain.
+00:56  Trade preview
+It's a preview. SharpeEngine never places an order.
 
-01:38  Read a trade row
-Start with the action, then read the trade shares and dollars. Trade shares tell you how much would change. Target shares tell you what would remain.
-
-01:46  Compare the four models
-Select Compare all four models. Traditional uses equal time weights. Exponential weighting emphasizes recent data. The credibility model adjusts returns toward a baseline. The fourth combines both.
-
-01:58  Check for disagreement
-Switch to Target weights. Read across one row. If the allocation changes sharply across columns, the result depends heavily on the assumptions.
-
-02:07  Read the frontier
-Moving right means higher estimated volatility. Moving up means higher estimated log return. The target is close to your current point on this chart, even if it requires large trades.
-
-02:19  Explore the full dashboard
-Open full Sharpe Engine to change the ticker list, risk free rate, or selling constraints. Here, five percent is entered as zero point zero five.
-
-02:29  Replace the example amounts
-In Current Portfolio, replace the example dollar amounts. The full dashboard has its own inputs. Always check them before reading results.
-
-02:38  Compare objectives
-Maximum Sharpe seeks the most estimated excess return per unit of risk. That's a different goal from finding the closest point on the frontier.
-
-02:46  Save the preview
-Download the trade preview for review. Check the price date, fractional shares, taxes, and fees. These estimates use simulated data. No orders were placed.
-
-02:57  Try it with the sample
-Start with the sample on the tutorial page. Change one assumption at a time, and see how the estimates respond.
-
+00:59  Try it yourself
+Try the sample. See which trades change when you switch models.

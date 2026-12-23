@@ -33,9 +33,10 @@ def show_guide():
     with quick:
         left,right=st.columns([1.7,1],gap="large")
         with left:
-            st.subheader("Watch the walkthrough")
+            st.subheader("One fund, two different trades")
             video=ROOT/"SharpeEngine-Walkthrough.mp4"
             if video.exists():
+                st.caption("65-second demo · Follow VOO across the four models and see why a buy can turn into a sell.")
                 st.video(str(video))
             st.caption("Fictional holdings and simulated prices. The app will use available market data, so your results will differ.")
             if (ROOT/"transcript.txt").exists():
