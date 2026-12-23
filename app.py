@@ -7,7 +7,14 @@ import plotly.graph_objects as go
 import json
 import hashlib
 from guide import SAMPLE
-from rebalance import validate, prices, preview, trade_table
+from rebalance import (
+    validate,
+    prices,
+    preview,
+    trade_table,
+    current_quotes,
+    valuation_prices,
+)
 from credibility import estimate, MODES
 from lookback import choose_history, show_history
 from metrics import portfolio_stats
@@ -215,6 +222,7 @@ upload = st.file_uploader(
     type=["json", "png", "jpg", "jpeg"],
     key="transfer",
 )
+scanned_at = None
 is_image = False
 if upload is None:
     st.session_state.pop("scans", None)
@@ -263,6 +271,11 @@ else:
             payload = json.loads(data)
             rows = payload["rows"]
             validate(rows)
+            if payload.get("scannedAt") and not payload.get("sample"):
+                scanned_at = pd.Timestamp(str(payload["scannedAt"]))
+                if pd.isna(scanned_at) or scanned_at.tzinfo is None:
+                    raise ValueError("Invalid scan time. Rescan Robinhood.")
+                scanned_at = scanned_at.tz_convert("UTC")
             if payload.get("sample"):
                 st.info("Fictional holdings priced using available market data.")
     except (FileNotFoundError, ImportError):
@@ -286,8 +299,18 @@ st.subheader("Your holdings")
 st.caption(
     "Enter shares or equity in USD. Shares take priority. To test a new ticker, add a row with zero equity and blank shares."
 )
-frame = pd.DataFrame(rows, columns=["symbol", "shares", "equity"])
-for col in ["shares", "equity"]:
+if scanned_at is not None:
+    age = pd.Timestamp.now(tz="UTC") - scanned_at
+    message = f"Robinhood snapshot · Scanned {scanned_at:%Y-%m-%d %H:%M UTC}. Rescan and resend from the extension to update prices."
+    if age > pd.Timedelta(minutes=15) or age < -pd.Timedelta(minutes=2):
+        st.warning(message + " Check the scan time before using this snapshot.")
+    else:
+        st.caption(message)
+st.caption(
+    "Price per share overrides the Yahoo close. With a price and shares, equity is recalculated. Clear the price before changing a ticker."
+)
+frame = pd.DataFrame(rows, columns=["symbol", "shares", "equity", "price"])
+for col in ["shares", "equity", "price"]:
     frame[col] = frame[col].astype(float)
 frame["symbol"] = frame["symbol"].astype("string")
 frame["half"] = np.nan
@@ -303,6 +326,9 @@ edited = st.data_editor(
             step=1,
             help="Trading days for this symbol’s mean. Blank uses sidebar. Applies to the two EWMA models only.",
         ),
+        "price": st.column_config.NumberColumn(
+            "Price per share (USD)", format="%.6f", min_value=0.0
+        ),
         "shares": st.column_config.NumberColumn(format="%.8f"),
         "equity": st.column_config.NumberColumn(format="%.2f"),
     },
@@ -317,25 +343,37 @@ if edited.empty:
     )
     st.stop()
 try:
-    positions = validate(
-        edited.astype(object).where(edited.notna(), None).to_dict("records"),
-        allow_candidates=True,
-    )
+    records = edited.astype(object).where(edited.notna(), None).to_dict("records")
+    positions = validate(records, allow_candidates=True)
+    quotes, sources = current_quotes(positions, records, rows, scanned_at is not None)
+    missing = [s for s in positions if s not in quotes]
+    if scanned_at is not None and missing:
+        st.warning(
+            "No current quote for "
+            + ", ".join(missing)
+            + ". Show Price on Robinhood and rescan, or enter the price above."
+        )
+        if not st.checkbox(
+            "Use the latest Yahoo close for " + ", ".join(missing),
+            key="fallback" + key + str(missing),
+        ):
+            st.stop()
 
     if any(q is None and v for q, v in positions.values()):
         st.caption(
-            "Quantities for equity-only positions are estimated from the latest close."
+            "Quantities for equity-only positions are estimated from the valuation price."
         )
     st.sidebar.button(
-        "Retry prices",
+        "Refresh Yahoo history",
         on_click=prices.clear,
         args=(tuple(positions), years),
-        help="Request fresh market data for these symbols without changing your holdings.",
+        help="Refresh historical data and fallback closes. Robinhood snapshots only update when you rescan and send again.",
     )
     with st.spinner("Pricing holdings and calculating your portfolio…"):
         adj, close = prices(tuple(positions), years)
         if notice := close.attrs.get("date_notice"):
             st.warning(notice)
+        spot = valuation_prices(close, quotes)
         selection = choose_history(adj) if auto else None
         overrides = {
             s: int(h) for s, h in zip(positions, edited["half"]) if pd.notna(h)
@@ -358,6 +396,7 @@ try:
                 close,
                 find_closest_frontier_point,
                 (mu, cov),
+                valuation=spot,
                 rf=rf,
                 resolution=resolution,
                 short=short,
@@ -372,7 +411,6 @@ except (ValueError, KeyError, ArithmeticError) as exc:
     st.stop()
 
 symbols = list(positions)
-spot = close.iloc[-1]
 qty = np.array([q if q is not None else v / spot[t] for t, (q, v) in positions.items()])
 weights = qty * spot.values / total
 common = selection[1] if auto else np.log(adj).diff().dropna()
@@ -394,8 +432,30 @@ for col, label, value in zip(
 ):
     col.metric(label, value)
 st.caption(
-    f"{mode} · Closing prices as of {end:%Y-%m-%d} · Historical estimates · Prices cached for up to five minutes"
+    f"{mode} · Yahoo history through {end:%Y-%m-%d} · Valuation sources: "
+    + ", ".join(dict.fromkeys(sources.values()))
 )
+with st.expander("Prices used for holdings and trades", expanded=bool(quotes)):
+    st.dataframe(
+        pd.DataFrame(
+            {
+                "Ticker": symbols,
+                "Price USD": spot.values,
+                "Source": [sources[t] for t in symbols],
+                "Shares": qty,
+                "Equity USD": qty * spot.values,
+                "Yahoo close USD": close.iloc[-1].values,
+            }
+        ).style.format(
+            {
+                "Price USD": "{:,.6f}",
+                "Shares": "{:,.8f}",
+                "Equity USD": "{:,.2f}",
+                "Yahoo close USD": "{:,.4f}",
+            }
+        ),
+        hide_index=True,
+    )
 plans = {"Current": dict(current, weights=weights)}
 if target is not None:
     plans["Closest frontier"] = dict(
@@ -575,17 +635,17 @@ with history_tab:
     st.subheader("Asset metrics")
     st.dataframe(
         pd.DataFrame(
-            {"Latest close": spot, "Annual log return": mu, "Volatility": vol}
+            {"Valuation price": spot, "Annual log return": mu, "Volatility": vol}
         ).style.format(
             {
-                "Latest close": "${:,.2f}",
+                "Valuation price": "${:,.4f}",
                 "Annual log return": "{:.2%}",
                 "Volatility": "{:.2%}",
             }
         )
     )
     st.subheader("Adjusted price snapshots")
-    snapshots = {"Current": adj.iloc[-1]}
+    snapshots = {"Latest adjusted close": adj.iloc[-1]}
     for k in range(1, years + 1):
         prior_prices = adj.loc[: end - pd.DateOffset(years=k)]
         if not prior_prices.empty:

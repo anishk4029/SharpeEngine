@@ -20,6 +20,11 @@ def validate(records, allow_candidates=False):
         if not re.fullmatch(r"[A-Z]{1,6}(-[A-Z])?", ticker) or ticker in positions:
             raise ValueError("Check for missing, invalid or repeated symbols.")
         q, v = r.get("shares"), r.get("equity")
+        price = r.get("price")
+        if price is not None and (
+            type(price) not in (float, int) or not 0 < price < 1e15
+        ):
+            raise ValueError(f"Check the price per share for {ticker}.")
         for x in (q, v):
             if allow_candidates and q is None and x == 0 and type(x) in (float, int):
                 continue
@@ -86,9 +91,57 @@ def align_prices(df, symbols):
             else f"No quotes in the final row dated {df.index[-1]:%Y-%m-%d}"
         )
         close.attrs["date_notice"] = (
-            f"{reason}. All holdings use the {date:%Y-%m-%d} close."
+            f"{reason}. Historical data ends on {date:%Y-%m-%d}."
         )
     return adj, close
+
+
+def current_quotes(positions, records, imported, scanned):
+    """Resolve current quotes separately from all historical data."""
+    originals = {
+        r["symbol"].strip().upper().replace(".", "-"): r
+        for r in imported
+        if isinstance(r.get("symbol"), str)
+    }
+    quotes, sources = {}, {}
+    for ticker, row in zip(positions, records, strict=True):
+        original = originals.get(ticker, {})
+        price = row.get("price")
+        q, v = positions[ticker]
+        if price is not None:
+            source = (
+                "Robinhood"
+                if scanned
+                and original.get("source") == "Robinhood"
+                and original.get("price") == price
+                else "Manual"
+            )
+        elif (
+            scanned
+            and original.get("source") == "Robinhood implied"
+            and q
+            and v
+            and q == original.get("shares")
+            and v == original.get("equity")
+        ):
+            price = v / q
+            source = "Robinhood equity ÷ shares"
+        else:
+            source = "Yahoo close"
+        if price is not None:
+            if not 0 < price < 1e15:
+                raise ValueError(f"Check the price per share for {ticker}.")
+            quotes[ticker] = price
+        sources[ticker] = source
+    return quotes, sources
+
+
+def valuation_prices(close, quotes):
+    # Copy before applying any account-specific data. Historical frames stay untouched.
+    spot = close.iloc[-1].astype(float).copy()
+    for ticker, quote in quotes.items():
+        spot.loc[ticker] = float(quote)
+    return spot
 
 
 @st.cache_data(max_entries=32, ttl=300, show_spinner=False)
@@ -104,6 +157,7 @@ def preview(
     nearest,
     model=None,
     *,
+    valuation=None,
     rf=0.0,
     resolution=100,
     short=False,
@@ -111,7 +165,7 @@ def preview(
 ):
     symbols = list(positions)
     history = adj.reindex(columns=symbols)
-    spot = close.reindex(columns=symbols).iloc[-1]
+    spot = (close.iloc[-1] if valuation is None else valuation).reindex(symbols)
     bad = [
         s
         for s in symbols

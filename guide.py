@@ -62,23 +62,23 @@ def show_guide():
 4. Pin **SharpeEngine** from Chrome’s extensions menu. Allow access to this Streamlit site for portfolio transfer.
 """)
         st.markdown("""
-**From Robinhood** · Open **Investing → Stocks & ETFs** with shares or equity visible, then open the extension. Click **Rescan** after the page loads. Only displayed rows can be read. Count your positions and check each one against Robinhood.
+**From Robinhood** · Open **Investing → Stocks & ETFs** with **Price** and shares or equity visible, then open the extension. Click **Rescan** after the page loads. Only displayed rows can be read. Check the prices and positions against Robinhood. Rescan and send again to update the snapshot. An ≈ marks an estimate from equity divided by shares. If a quote is missing, enter it or explicitly allow a Yahoo close for that holding.
 
 **From a screenshot** · Select **Use screenshot** or open the dashboard directly. Upload a cropped PNG or JPEG showing ticker symbols and share counts. Check the recognized rows against the image and tick the verification box. Remove balances, names and account identifiers before uploading.
 
-**From scratch** · In the extension, expand **Review holdings**. Enter one line per stock in the order *ticker, shares, total dollar value*. Leave an unknown field empty. Use plain numbers, without thousands separators.
+**From scratch** · In the extension, expand **Review holdings**. Enter one line per stock in the order *ticker, shares, total dollar value, optional price per share*. Leave an unknown field empty. Use plain numbers, without thousands separators.
 """)
-        st.code("VOO, 10, 5200\nNVDA, 20\nAAPL, , 1100",language=None)
-        st.write("VOO has both fields. NVDA has shares only. AAPL has equity only. SharpeEngine uses shares first and prices them at the latest available close. It estimates missing shares by dividing equity by that close. Combine duplicate tickers before importing.")
+        st.code("VOO, 10, 5200, 520\nNVDA, 20\nAAPL, , 1100",language=None)
+        st.write("VOO has a price and shares. NVDA has shares only. AAPL has equity only. SharpeEngine divides equity by the valuation price to estimate missing shares. Manual and screenshot rows without a price use the latest available Yahoo close. Combine duplicate tickers before importing.")
         st.subheader("2  ·  Choose a snapshot or a rebalance")
         st.markdown("""
-- **Update allocation** shows portfolio value, position weights and concentration when every row has equity. **Try sample** loads fictional values.
+- **Update allocation** shows portfolio value, position weights and concentration when every row has equity or shares and a price. **Try sample** loads fictional values.
 - **Analyze 1 year** requests prices for the symbols and estimates annualized return, volatility and Sharpe using today’s weights. For a 5% annual risk-free rate, enter **5** here. A snapshot omits the timing of your actual trades and deposits.
 - **Send & rebalance** asks you to confirm the transfer, then opens the hosted app. Review the imported table. Leave **Automatic lookback** on for a first run. The extension’s one-year summary can differ because the website selects history separately for each stock.
 """)
         st.subheader("3  ·  Read the trade preview")
         st.markdown("""
-Open **Trades** in the dashboard and check the **price date**. Read **Action** together with **Trade shares** and **Trade USD**. **Target shares** is the balance after the hypothetical change.
+Open **Trades** in the dashboard and check **Prices used for holdings and trades**. Read **Action** together with **Trade shares** and **Trade USD**. **Target shares** is the balance after the hypothetical change.
 
 For example, suppose you own 10 shares at 50 dollars in a 2,000-dollar portfolio. That holding accounts for 25%. A target of 20% means 400 dollars, or 8 shares. The row would say **Sell 2**, worth **100 dollars**.
 """)
@@ -136,7 +136,7 @@ def explain():
         st.metric("Annual volatility of a 50/50 mix", f"{vol:.1%}")
         st.caption("Both assets have 20% volatility in this illustration. At +1, they move together and mixing them gives no volatility reduction. At zero, the mix has about 14.1% volatility. Real correlations change.")
     st.subheader("1  ·  Value the holdings")
-    st.write("For each holding, multiply shares by its latest closing price. Divide by the total to get its weight. Historical estimation uses adjusted closes to account for splits and distributions. Quotes can be delayed and cached for up to five minutes in Streamlit.")
+    st.write("For each holding, multiply shares by the Robinhood snapshot price or the displayed substitute. Divide by the total to get its weight. Historical estimation uses adjusted closes to account for splits and distributions. Yahoo history is cached for up to five minutes. Refresh Yahoo history leaves your Robinhood snapshot unchanged.")
     st.latex(r"V=\sum_i q_iP_i,\qquad w_i=q_iP_i/V,\qquad r_{it}=\ln(P^{adj}_{it}/P^{adj}_{i,t-1})")
     st.write("A log return measures proportional growth. Log returns add over time for a single asset. The model approximates a portfolio’s daily return with a weighted sum of asset log returns. Replaying today’s weights misses trades, cash flows and changes in holdings.")
     st.subheader("2  ·  Decide how far back to look")
@@ -202,7 +202,7 @@ def support():
         ("Why does the transfer stall?", "Wake the hosted app, then try again from Robinhood. Allow Chrome access to sharpeengine.streamlit.app. If the extension shows an exclamation mark, choose Save holdings file and upload the JSON in the dashboard. Local mode requires the bundled server on port 8517."),
         ("Why did the screenshot fail?", "Use a clear crop under 12 MB showing tickers and shares. Correct recognition errors manually. SharpeEngine also offers slower EasyOCR and raw debug text. Use the extension’s editable rows when an image is unclear."),
         ("Why is there no trade preview?", "Use 2–100 distinct USD stocks or ETFs with positive shares or equity. Check symbols, unavailable quotes and overlapping dates. A longer manual period may help with overlap. A very new listing may still lack enough data. A partial portfolio changes all weights."),
-        ("What leaves my browser?", "The extension reads the active Robinhood page when invoked. Analyze 1 year requests ticker prices from Yahoo Finance. Send & rebalance asks before uploading symbols, shares and equity to the hosted Streamlit app. A screenshot upload sends the image you select. Streamlit requests market data by ticker. Local mode runs the app on your computer and still requests prices. No brokerage password is needed."),
+        ("What leaves my browser?", "The extension reads the active Robinhood page when invoked. Analyze 1 year requests ticker prices from Yahoo Finance. Send & rebalance asks before uploading symbols, shares, equity, prices, price sources and scan time to the hosted Streamlit app. A screenshot upload sends the image you select. Streamlit requests market data by ticker. Local mode runs the app on your computer and still requests prices. No brokerage password is needed."),
         ("Where are my results?", "The popup clears when closed. Save a holdings JSON or download the CSV before leaving. Protect those files like a brokerage statement. A CSV is a preview and cannot place an order.")]:
         with st.expander(title):
             st.write(body)
