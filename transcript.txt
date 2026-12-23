@@ -1,25 +1,29 @@
-SharpeEngine • Finding a better risk and return trade-off
+SharpeEngine • How much would you lose?
 Spoken narration and on-screen text · Fictional $10,000 portfolio
 
-00:00  Can a different mix improve both?
-00:04  Let’s find out. Open SharpeEngine on your Robinhood portfolio.
-00:08  Check your shares and prices.
-00:10  Click Send and Rebalance, then confirm what you’re sharing.
-00:13  Let’s explore new stocks and cap each position at twenty percent.
-00:18  On the chart, compare where you are today with a possible new mix.
-00:22  Further right means more risk.
-00:23  Each dot is a portfolio. Here, both have the same volatility.
-00:27  At this risk level, the frontier offers the highest expected return.
-00:31  Along the frontier, higher expected return requires more volatility.
-00:36  See how the green dot sits left of the blue one?
-00:39  That’s lower estimated volatility.
-00:41  Up means higher expected annual return.
-00:45  Left means lower volatility. Both figures are estimates.
-00:49  Looks promising. But open Trades. There’s a catch.
-00:52  We’d have to sell everything.
-00:54  Would the potential benefit justify the taxes and fees?
-00:58  Compare your options before you trade.
-01:01  Try the sample portfolio in SharpeEngine.
+00:01  If one stock dropped 10% tomorrow, how much would you lose?
+00:06  Half our $10,000 is in Costco.
+00:09  If everything else stayed flat, that one drop would cost us $500.
+00:14  What would it take to bring that risk down?
+00:17  Could a different mix also raise expected return?
+00:20  Let’s find out. Open SharpeEngine on your Robinhood portfolio.
+00:24  Check your shares and prices.
+00:26  Click Send and Rebalance, then confirm what you’re sharing.
+00:29  Let’s explore new stocks and cap each position at twenty percent.
+00:34  On the chart, compare where you are today with a possible new mix.
+00:38  Further right means more risk.
+00:39  Each dot is a portfolio. Here, both have the same volatility.
+00:43  At this risk level, the frontier offers the highest expected return.
+00:47  Along the frontier, higher expected return requires more volatility.
+00:52  See how the green dot sits left of the blue one?
+00:55  That’s lower estimated volatility.
+00:58  SharpeEngine uses historical data to estimate annual return and risk.
+01:03  These estimates can change.
+01:05  Looks promising. But open Trades. There’s a catch.
+01:08  We’d have to sell everything.
+01:10  It’s a preview. You decide what to do next.
+01:14  Compare your options before you trade.
+01:17  Try the sample portfolio in SharpeEngine.
 
 Chart details
 At 12.98% estimated volatility, the two example portfolios have expected annual returns of 10.47% and 12.93%. The upper point is on the efficient frontier.

@@ -55,7 +55,7 @@ def show_guide():
             video = ROOT / "SharpeEngine-Walkthrough.mp4"
             if video.exists():
                 st.caption(
-                    "Follow a fictional $10,000 portfolio from Robinhood to the efficient frontier, then check what the proposed trades would cost you in turnover."
+                    "If the largest stock in a $10,000 portfolio fell 10%, how much would you lose? Take a guess, then follow the portfolio from Robinhood to the efficient frontier."
                 )
                 st.video(str(video))
             st.caption(
